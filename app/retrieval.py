@@ -34,7 +34,15 @@ STOPWORDS = {
     "있어", "있나", "있니", "있어요", "있나요", "없어", "어디", "어디야", "어디에", "어딨어", "뭐야", "뭐", "무엇",
     "언제", "언제야", "어떻게", "어떤", "알려줘", "알려주세요", "궁금해", "해줘", "보여줘", "말해줘", "관련", "대해",
     "정보", "안내", "질문", "이번", "오늘", "지금", "요즘", "최근", "제일", "가장",
+    # 말끝·서술어 — 검색어로 들어가면 엉뚱한 조각의 '하려', '싶어' 같은 글자에 걸린다
+    "하고", "하면", "해야", "하는", "할", "수", "해", "돼", "되", "되나", "받고", "받을", "받으면", "싶어", "싶은데",
+    "가능", "가능해", "몇", "다른", "거", "것", "뭐가", "뭔가", "있을까", "있지", "되는", "하는법", "방법은",
+    "타야", "타고", "타면", "가려면", "가는", "가야", "내야", "봐야", "들을",
 }
+
+# 말끝 (명사 뒤에 붙은 것만 떼어낸다: "휴학하고" → "휴학", "신청하려면" → "신청")
+_ENDING_RE = re.compile(r"(하고싶어|하고싶은데|하려면|하려고|하는데|하는법|했는데|하고|하면|하는|해야|했어|할까|하기|해요|"
+                        r"되면|되나요|되나|돼요|받으려면|받으면|으려면|려면)$")
 
 
 # "오늘 점심 뭐야?" 처럼 상대적 날짜로 묻는 질문을, 자료에 적힌 날짜 표기로 바꿔 준다
@@ -64,7 +72,11 @@ SYNONYMS = {
     "포털": "포탈 학생포탈", "포탈": "포털", "수강신청": "수강신청 장바구니",
     "등록금": "등록 납부", "수업료": "등록금",
     "빌려": "대출", "빌리": "대출",
-    "휴학": "휴학 복학", "자퇴": "제적 자퇴",
+    "휴학": "휴학 복학", "자퇴": "제적 자퇴", "복학": "휴학 복학",
+    "공결": "출석인정", "출석": "출석인정", "결석": "출석인정",
+    "연락처": "전화번호", "전화번호": "연락처", "전화": "전화번호",
+    "보건실": "보건진료소", "양호실": "보건진료소", "보건소": "보건진료소",
+    "상담": "상담센터", "학식": "식단 학생식당", "헬스": "체력단련 체육관", "헬스장": "체력단련 체육관",
     # 학과 줄임말
     "컴공": "컴퓨터공학과", "전정공": "전기정보공학과", "전자공": "전자공학과",
     "기계공": "기계공학과", "산공": "산업공학과", "건공": "건설시스템공학과",
@@ -75,22 +87,50 @@ SYNONYMS = {
 }
 
 
-def _expand_synonyms(words: list[str]) -> list[str]:
+# 낱말 하나로는 못 잡는 학생 말투 → 학교 자료의 표기
+PHRASES = [
+    (re.compile(r"(전공|학과).{0,8}(바꾸|바꿀|바꿔|옮기|옮길|옮겨|변경)|과를?\s*(바꾸|옮기)"), "전과"),
+    (re.compile(r"아파서|병원|입원"), "출석인정"),
+    (re.compile(r"군대|입대"), "입대휴학 휴학"),
+    (re.compile(r"몇\s*시까지|몇\s*시에|운영\s*시간|여는\s*시간|문\s*(닫|열)"), "운영시간 이용시간"),
+    (re.compile(r"그만\s*(두|다니)"), "자퇴"),
+    # "공지" 를 콕 집어 물으면 공지 목록(제목이 "최근 공지사항")이 앞서게
+    (re.compile(r"공지|올라온|새\s*소식"), "공지사항"),
+    (re.compile(r"버스|지하철|대중교통|오는\s*길|가는\s*길"), "오시는 대중교통"),
+]
+
+
+def _expand_synonyms(words: list[str], query: str = "") -> list[str]:
     out = list(words)
     for w in words:
         if w in SYNONYMS:
             out += SYNONYMS[w].split()
+    for pat, extra in PHRASES:
+        if pat.search(query):
+            out += extra.split()
     return out
 
 
-def _query_words(query: str) -> list[str]:
+def _clean(w: str) -> str:
+    """조사·말끝을 떼어낸 낱말. 2글자 이하는 그대로 둔다 (이름·약어가 잘리지 않게)."""
+    for rx in (_PARTICLE_RE, _ENDING_RE, _PARTICLE_RE):
+        if len(w) > 2:
+            w = rx.sub("", w)
+    return w
+
+
+def _base_words(query: str) -> list[str]:
     words = []
     for w in _WORD_RE.findall(query):
-        if len(w) > 2:
-            w = _PARTICLE_RE.sub("", w)
-        if w and w not in STOPWORDS:
+        w = _clean(w)
+        # 한 글자 낱말("할", "수")은 아무 데나 걸리므로 뺀다 — 동의어가 있는 것("밥")만 남긴다
+        if w and w not in STOPWORDS and (len(w) > 1 or w in SYNONYMS):
             words.append(w)
-    return _expand_synonyms(words)
+    return words
+
+
+def _query_words(query: str) -> list[str]:
+    return _expand_synonyms(_base_words(query), query)
 
 
 @dataclass
@@ -161,6 +201,7 @@ def load_chunks() -> list[Chunk]:
 
 
 PREV_WEIGHT = 0.3   # 직전 질문은 후속 질문("그건 언제야?") 보조용이라 약하게만 반영
+HEAD_WEIGHT = 0.6   # 자료 제목("휴학/복학", "출석인정", "동아리")에 맞으면 본문에 맞은 것보다 더 쳐준다
 DATE_WEIGHT = 2.0   # "오늘"에서 풀어낸 날짜는 가장 결정적인 단서
 SYNONYM_WEIGHT = 0.5  # 동의어는 보조 단서일 뿐 (원래 단어보다 약하게)
 
@@ -168,7 +209,7 @@ SYNONYM_WEIGHT = 0.5  # 동의어는 보조 단서일 뿐 (원래 단어보다 �
 def _query_grams(query: str) -> dict[str, float]:
     """질문 → {바이그램: 가중치}. 날짜는 높게, 동의어는 낮게 본다."""
     words = _query_words(query)                       # 원래 단어 + 동의어
-    base = set(_WORD_RE.findall(query))
+    base = set(_base_words(query))                     # 조사·말끝을 뗀 원래 단어는 동의어보다 무겁게
     dates = set(_WORD_RE.findall(_expand_dates(query))) - set(_WORD_RE.findall(query))
 
     weights: dict[str, float] = {}
@@ -179,16 +220,13 @@ def _query_grams(query: str) -> dict[str, float]:
     return weights
 
 
-def select_context(query: str, prev_query: str = "", budget: int = CONTEXT_BUDGET_CHARS) -> str:
-    """항상 포함 자료 + 질문과 겹치는 조각을 점수·최신순으로 예산만큼 담아 문자열로."""
-    parts = []
-    for name in ALWAYS_INCLUDE:
-        p = DATA_DIR / name
-        if p.exists():
-            parts.append(p.read_text(encoding="utf-8").strip())
-
+def rank(query: str, prev_query: str = "") -> list[tuple[float, Chunk]]:
+    """질문과 겹치는 조각을 점수·최신순으로. 너무 약한 매칭은 뺀다. (tools/retrieval_eval.py 가 이걸로 평가)"""
     chunks = load_chunks()
     grams = [_bigrams(c.heading + " " + c.text) for c in chunks]
+    heads = [_bigrams(c.heading) for c in chunks]
+    # 긴 조각(공지 본문, 교과목 개요)은 글자가 많아 아무 질문에나 조금씩 걸린다 → 길이만큼 덜어 낸다
+    avg_len = (sum(len(c.text) for c in chunks) / len(chunks)) if chunks else 1.0
     # 흔한 바이그램("학기", "안내")은 낮게, 드문 것("장학", "셔틀")은 높게 — 간단한 IDF
     df = Counter(g for gs in grams for g in gs)
     n = len(chunks) or 1
@@ -199,8 +237,12 @@ def select_context(query: str, prev_query: str = "", budget: int = CONTEXT_BUDGE
     q_total = sum(idf(g) * w for g, w in q.items()) or 1.0
     prev_total = sum(idf(g) * w for g, w in q_prev.items()) or 1.0
     scored = []
-    for c, gs in zip(chunks, grams):
+    for c, gs, hs in zip(chunks, grams, heads):
         score = sum(idf(g) * q[g] for g in q.keys() & gs) / q_total
+        if not score:
+            continue
+        score /= max(0.75, 0.4 + 0.6 * len(c.text) / avg_len) ** 0.5
+        score += HEAD_WEIGHT * sum(idf(g) * q[g] for g in q.keys() & hs) / q_total
         score += PREV_WEIGHT * sum(idf(g) * q_prev[g] for g in q_prev.keys() & gs) / prev_total
         if score > 0:
             scored.append((score, c.date, c))
@@ -208,10 +250,20 @@ def select_context(query: str, prev_query: str = "", budget: int = CONTEXT_BUDGE
     if scored:  # 최고 점수 대비 너무 약한 매칭은 잡음이므로 버린다
         floor = scored[0][0] * 0.35
         scored = [t for t in scored if t[0] >= floor]
+    return [(s, c) for s, _, c in scored]
+
+
+def select_context(query: str, prev_query: str = "", budget: int = CONTEXT_BUDGET_CHARS) -> str:
+    """항상 포함 자료 + 질문과 겹치는 조각을 점수·최신순으로 예산만큼 담아 문자열로."""
+    parts = []
+    for name in ALWAYS_INCLUDE:
+        p = DATA_DIR / name
+        if p.exists():
+            parts.append(p.read_text(encoding="utf-8").strip())
 
     used = sum(len(p) for p in parts)
     picked = []
-    for _, _, c in scored:
+    for _, c in rank(query, prev_query):
         line = c.render()
         if used + len(line) > budget:
             continue
