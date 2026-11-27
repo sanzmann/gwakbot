@@ -165,14 +165,12 @@ app/
   scholarship.py 장학금 첨부파일 → data/21_scholarship_detail.md  (수동)
   hwp.py        한글(.hwp/.hwpx)·PDF 본문 추출기
   campus_map.py 캠퍼스지도의 건물·시설·호실 → data/14_campus_map.md + static/campus_buildings.json(핀 좌표)
-  osm_map.py    (예전 실험) OpenStreetMap 상세 지도 데이터 — 지금 화면에서는 쓰지 않음
 data/           학교 정보 마크다운 (지식 베이스). auto_*.md 는 자동 생성
 static/         채팅 UI (index.html), img/ 에 로고·마스코트 이미지
   home3d.js     3D 홈 무대 — 곽봇과 물건들을 도형으로 조립해 그린다 (모델 파일 없음)
   map3d.js      3D 캠퍼스 지도 — 일러스트를 올린 판 + 핀 + 구름
 tools/
   retrieval_eval.py  검색 정확도 평가 (python -m tools.retrieval_eval)
-  campus_3d.py       (예전 실험) Blender 캠퍼스 조감도 렌더 스크립트 — 지금 화면에서는 쓰지 않음
 docs/screenshots/  README 스크린샷
 persona.md      곽봇의 성격·말투 설정
 .github/workflows/collect.yml  하루 2번 자동 수집 → data/auto_* 커밋 → 재배포
@@ -349,7 +347,6 @@ python -m tools.retrieval_eval        # 틀린 것만 자세히 보려면 -v
   학사·시설·장학 안내, 교육과정 PDF, 장학금 첨부파일, 캠퍼스 지도 일러스트. `data/` 의 각 파일 머리에 출처 주소와 수집일을 적었습니다
 - **서울과학기술대학교 로고**(`static/img/seoultech-logo-*.svg`) — 학교 홍보실 배포본을 고치지 않고 사용
 - **서울과학기술대학교 마스코트 '테크뇽'** 의 로봇 버전 그림(`static/img/kwakbot*`) — 학교 마스코트. 배경만 투명하게 처리
-- **OpenStreetMap** (© OpenStreetMap contributors, ODbL) — 예전 실험 코드(`app/osm_map.py`, `static/campus_vector.json`)에서 사용, 지금 화면에서는 쓰지 않음
 - `certs/` 의 Thawte TLS RSA CA G1 중간 인증서 — 인증기관이 공개 배포하는 인증서 (학교 서버 연결용)
 
 ## AI 도구 사용
