@@ -1206,17 +1206,19 @@ fetch('/api/admin/me').then(r => r.json()).then(d => { if (d.admin) setAdmin(tru
 
 // ---- 튜토리얼: 주변 메뉴부터 하나씩, 마지막에 곽봇 대화 ----
 // 처음 온 사람에게 한 번 자동으로 보여주고, 홈 오른쪽 위 '❔ 사용법' 으로 다시 볼 수 있다.
-// 비추는 곳(구멍)은 실제로 눌린다 — 직접 열어 보고 닫으면 다음 단계로 넘어간다. '다음' 으로 그냥 넘어가도 된다.
-//   try: 'open'  창을 열었다 닫으면 다음으로        'drag' 메뉴를 끌어 보면 다음으로
-//        'bot'   곽봇을 눌러 대화 화면이 되면 다음으로  'ask'  질문을 보내 답이 끝나면 다음으로
-//        'home'  홈으로 돌아가면 끝
+// 비추는 곳(구멍)은 실제로 눌린다 — 직접 열어 보고, 다 봤으면 '다음' 을 눌러 넘어간다.
+// 저절로 넘어가는 건 곽봇을 눌렀을 때(대화 화면으로 바뀌므로)와, 마지막에 '홈' 을 눌렀을 때(끝)뿐이다.
+//   try: 'open'  창을 열어 보는 동안 막을 걷고, 닫으면 같은 단계로 돌아온다
+//        'drag'  메뉴를 끌어 보는 단계 (화면을 어둡게 하지 않는다)
+//        'ask'   질문을 보내 보는 단계. 답이 끝나면 읽을 수 있게 화면을 어둡게 하지 않고 '다음' 을 기다린다
+//        'bot'   곽봇을 누르면 바로 다음으로        'home'  홈으로 돌아가면 끝
 const TOUR_KEY = 'kwakbot-tour-v1';
 const TOUR = [
   { title: '곽봇에 오신 걸 환영해요 👋',
     body: '서울과기대 생활에 필요한 정보를 한곳에 모았어요. 곽봇 둘레에 떠 있는 메뉴부터 하나씩, 직접 눌러 보면서 알아봐요.' },
   { target: 'menu', try: 'open', title: '🍚 오늘 식단',
     body: '오늘의 생활관(학사별) 식단과 테크노파크 식단을 볼 수 있어요. 창 위쪽 탭으로 식당을 바꿔 보세요.',
-    hint: '밥공기를 눌러 직접 열어 보세요. 창을 닫으면 다음으로 넘어가요.' },
+    hint: '밥공기를 눌러 직접 열어 보세요. 다 봤으면 창을 닫고 "다음" 을 눌러 주세요.' },
   { target: 'notice', try: 'open', title: '📢 공지사항',
     body: '학교 홈페이지에 새로 올라온 공지(일반·학사·장학·취업)를 모아 보여줘요. 제목을 누르면 원래 공지로 이동해요.',
     hint: '확성기를 눌러 열어 보세요.' },
@@ -1239,11 +1241,11 @@ const TOUR = [
     hint: '아무 메뉴나 잡고 끌어 보세요. 다른 메뉴에 부딪혀 봐도 좋아요.' },
   { target: 'bot', try: 'bot', title: '🤖 곽봇과 대화하기',
     body: '이제 가운데 곽봇이에요! 누르면 대화가 시작돼요. 꾹 잡고 좌우로 끌면 몸을 빙글 돌릴 수도 있어요.',
-    hint: '곽봇을 눌러 대화 화면으로 가 보세요.' },
+    hint: '곽봇을 눌러 보세요. 바로 대화 화면으로 넘어가요.' },
   { view: 'chat', el: '#form', try: 'ask', title: '💬 무엇이든 물어보세요',
     body: '"공결 신청 어떻게 해?", "미래관 어디야?", "와이파이 어떻게 연결해?" 처럼 편하게 물어보면 학교 자료를 찾아 답해요. '
         + '위치를 물으면 핀 찍힌 지도도 함께 보여줘요.',
-    hint: '궁금한 걸 입력하고 보내 보세요. 답이 끝나면 다음으로 넘어가요.' },
+    hint: '궁금한 걸 입력하고 보내 보세요. 답을 다 읽었으면 "다음" 을 눌러 주세요.' },
   { view: 'chat', el: '#quickbar', try: 'ask', title: '⚡ 추천 질문',
     body: '자주 묻는 질문이에요. 누르면 바로 물어볼 수 있어요.',
     hint: '추천 질문 하나를 눌러 보세요.' },
@@ -1253,7 +1255,7 @@ const TOUR = [
     hint: '눌러서 제보 창을 열어 보세요. 보내지 않고 닫아도 돼요.' },
   { view: 'chat', el: '#tabHome', try: 'home', title: '🏠 홈으로 돌아가기',
     body: '위쪽 "홈" 을 누르면 처음 화면으로 돌아가요. 사용법은 홈 오른쪽 위 "❔ 사용법" 으로 언제든 다시 볼 수 있어요.',
-    hint: '"홈" 을 눌러 보세요. 튜토리얼이 끝나요.' },
+    hint: '"홈" 이나 "시작하기" 를 누르면 튜토리얼이 끝나요.' },
 ];
 
 const tourEl = document.getElementById('tour');
@@ -1265,7 +1267,6 @@ const tourHint = document.getElementById('tourHint');
 const tourBlocks = [...tourEl.querySelectorAll('.block')];   // 구멍 둘레를 막는 네 조각 (위·아래·왼쪽·오른쪽)
 let tourAt = -1, tourRaf = 0, tourStartedOnHome = true;
 let tourPaused = false;        // 직접 해 보는 중 (창이 열려 있거나 답을 기다리는 중) — 막을 잠시 걷는다
-let tourTried = false;         // 이번 단계에서 직접 해 봤다 → 끝나면 다음으로
 
 function tourSeen() {
   try { return localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return false; }
@@ -1292,12 +1293,13 @@ function tourRect(step) {
 
 function tourPlace(jump) {
   const step = TOUR[tourAt];
-  const t = step.free ? null : tourRect(step);
+  const free = step.free || step.reading;          // 끌어 보기, 또는 방금 받은 답을 읽는 중
+  const t = free ? null : tourRect(step);
   const W = innerWidth, H = innerHeight;
   tourSpot.classList.toggle('jump', jump);
   tourCard.classList.toggle('jump', jump);
   tourSpot.classList.toggle('none', !t);
-  tourEl.classList.toggle('free', !!step.free);
+  tourEl.classList.toggle('free', !!free);
   if (t) {
     tourSpot.style.width = t.w + 'px';
     tourSpot.style.height = t.h + 'px';
@@ -1312,7 +1314,7 @@ function tourPlace(jump) {
   // 구멍 바깥만 막는다: 구멍 안은 실제 화면이 눌린다. 비출 곳이 없으면 전부 막고, '자유' 단계는 하나도 안 막는다
   const x0 = t ? Math.max(0, t.x - t.w / 2) : W, x1 = t ? Math.min(W, t.x + t.w / 2) : W;
   const y0 = t ? Math.max(0, t.y - t.h / 2) : H, y1 = t ? Math.min(H, t.y + t.h / 2) : H;
-  const boxes = step.free ? [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+  const boxes = free ? [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
     : [[0, 0, W, y0], [0, y1, W, H - y1], [0, y0, x0, y1 - y0], [x1, y0, W - x1, y1 - y0]];
   tourBlocks.forEach((b, i) => {
     const [l, tp, w, h] = boxes[i];
@@ -1320,7 +1322,7 @@ function tourPlace(jump) {
   });
   // 설명 카드: 비추는 곳의 위나 아래 중 들어가는 쪽에, 화면 밖으로 나가지 않게
   const cw = tourCard.offsetWidth, ch = tourCard.offsetHeight, gap = 14, m = 12;
-  let left = W / 2 - cw / 2, top = step.free ? H - ch - m - 8 : H / 2 - ch / 2;
+  let left = W / 2 - cw / 2, top = free ? H - ch - m - 8 : H / 2 - ch / 2;
   if (t) {
     const above = t.y - t.h / 2 - gap - ch, below = t.y + t.h / 2 + gap;
     if (below + ch <= H - m) top = below;
@@ -1351,10 +1353,9 @@ function tourWatch() {
     const onHome = !document.getElementById('home').hidden;
     if (step.try === 'open' || step.try === 'drag') {
       // 창이 열리면 직접 보는 중 → 막을 걷는다. 닫히면 ('open' 단계라면) 다음으로
-      if (dialogOpen && !tourPaused) { tourPause(true); tourTried = true; }
+      if (dialogOpen && !tourPaused) tourPause(true);
       else if (!dialogOpen && tourPaused && !step.waitAnswer) {
-        tourPause(false);
-        if (step.try === 'open' && tourTried) { tourAdvance(); tourRaf = requestAnimationFrame(loop); return; }
+        tourPause(false);                          // 닫으면 같은 단계로 돌아와 '다음' 을 기다린다
         tourPlace(false);
       }
     }
@@ -1367,8 +1368,8 @@ function tourWatch() {
 }
 
 function tourShow(i) {
+  TOUR.forEach(st => { st.reading = false; st.waitAnswer = false; });
   tourAt = i;
-  tourTried = false;
   if (tourPaused) tourPause(false);
   const step = TOUR[i];
   const wantChat = step.view === 'chat';
@@ -1417,13 +1418,11 @@ document.addEventListener('kwak-asked', () => {
 });
 document.addEventListener('kwak-answered', () => {
   if (tourAt < 0 || !TOUR[tourAt].waitAnswer) return;
-  TOUR[tourAt].waitAnswer = false;
-  // 답을 읽을 틈을 조금 준 뒤에 다음 설명으로
-  setTimeout(() => { if (tourAt >= 0 && tourPaused) tourAdvance(); }, 1500);
-});
-// 메뉴를 끌어 보는 단계: 끌었다 놓으면 다음으로
-document.addEventListener('kwak-drag', () => {
-  if (tourAt >= 0 && TOUR[tourAt].try === 'drag') setTimeout(() => tourAt >= 0 && tourAdvance(), 700);
+  const step = TOUR[tourAt];
+  step.waitAnswer = false;
+  step.reading = true;                       // 답을 읽을 수 있게 어둡게 하지 않고 카드만 아래에 둔다
+  tourPause(false);
+  tourPlace(true);
 });
 
 tourNext.addEventListener('click', () => tourAt < TOUR.length - 1 ? tourShow(tourAt + 1) : endTour(true));
@@ -1439,10 +1438,10 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('resize', () => tourAt >= 0 && !tourPaused && tourPlace(false));
 
-// 처음 온 사람에게 한 번: 3D 홈이 떠오르는 연출이 끝난 뒤에 시작한다
+// 처음 온 사람에게 한 번, 들어오자마자 바로 시작한다 (첫 단계는 비추는 곳이 없어 3D 연출을 기다릴 필요가 없다)
 window.kwakTourAuto = () => {
   if (tourSeen() || document.getElementById('home').hidden) return;
-  setTimeout(() => { if (tourAt < 0 && !document.querySelector('dialog[open]')) startTour(); }, 1400);
+  requestAnimationFrame(() => { if (tourAt < 0 && !document.querySelector('dialog[open]')) startTour(); });
 };
 document.querySelectorAll('.chips button').forEach(b => {
   b.addEventListener('click', () => send(b.dataset.q));
@@ -1984,12 +1983,12 @@ loadHome().catch(() => {
 const home = document.getElementById('home');
 home.classList.add('is3d');          // 무대 크기를 잴 수 있도록 먼저 펼쳐 둔다
 try {
-  const { initHome3D } = await import('/static/home3d.js?v=14');
+  const { initHome3D } = await import('/static/home3d.js?v=15');
   window.KWAK_HOME3D = initHome3D({
     stage: document.getElementById('stage3d'),
     tip: document.getElementById('stageTip'),
     onPick: key => openPanel(key),
-    isActive: () => !home.hidden && !document.hidden && !document.querySelector('dialog[open]'),
+    isActive: () => !home.hidden && !document.hidden && !document.getElementById('mapDlg').open,
     topInset: () => home.querySelector('.brand').getBoundingClientRect().height,
   });
   document.body.classList.add('space');
