@@ -437,8 +437,12 @@
     padding: 0 16px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
   .rv button.send:disabled { opacity: .45; cursor: default; }
   .rv .note { margin: 9px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
-  .rv .rhead { margin: 18px 0 2px; font-size: 12.5px; color: var(--muted); font-weight: 700; }
-  .rv .rhead span { font-weight: 400; }
+  .rv .rhead { margin: 18px 0 4px; font-size: 12.5px; color: var(--muted); font-weight: 700;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rv .rsort { display: flex; gap: 5px; margin-left: auto; }
+  .rv .rsort button { font-size: 12px; font-family: inherit; font-weight: 400; border: 1px solid var(--border); background: var(--bg);
+    color: var(--muted); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+  .rv .rsort button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 700; }
   .rv .rlist { list-style: none; margin: 0; padding: 0; }
   .rv .rlist li { border-top: 1px solid var(--border); padding: 11px 0 10px; font-size: 13.5px; line-height: 1.5; }
   .rv .rlist li:first-child { border-top: none; }
@@ -1302,7 +1306,7 @@ const adminBody = document.getElementById('adminBody');
 const adminNote = document.getElementById('adminNote');
 const ADMIN = { tab: 'reports', reports: null, reviews: null,
                 rf: { status: 'todo', kind: 'all', q: '' },
-                vf: { hall: 'all', sort: 'new', onlyComment: false, q: '' } };
+                vf: { hall: 'all', sort: 'new', reverse: false, onlyComment: false, q: '' } };
 
 function adminSay(text, bad) {
   adminNote.textContent = text;
@@ -1556,8 +1560,9 @@ function drawReviews() {
   hall.append(chip('모든 식당', f.hall === 'all', () => { f.hall = 'all'; drawAdmin(); }));
   data.halls.forEach(h => hall.append(chip(h, f.hall === h, () => { f.hall = h; drawAdmin(); })));
   const sort = el('div', 'achips');
-  [['new', '최신순'], ['down', '👎 많은 순'], ['low', '별점 낮은 순']].forEach(([v, label]) =>
+  [['new', '최신순'], ['likes', '👍 많은 순'], ['down', '👎 많은 순'], ['low', '별점 낮은 순']].forEach(([v, label]) =>
     sort.append(chip(label, f.sort === v, () => { f.sort = v; drawAdmin(); })));
+  sort.append(chip('⇅ 역순', f.reverse, () => { f.reverse = !f.reverse; drawAdmin(); }));
   sort.append(chip('한줄평만', f.onlyComment, () => { f.onlyComment = !f.onlyComment; drawAdmin(); }));
   bar.append(hall, sort, searchBox(f.q, '메뉴·한줄평에서 찾기', v => { f.q = v; drawAdmin(); }));
   box.append(bar);
@@ -1567,8 +1572,10 @@ function drawReviews() {
     (f.hall === 'all' || it.hall === f.hall) &&
     (!f.onlyComment || it.comment) &&
     (!q || (it.name + ' ' + it.brand + ' ' + it.comment).toLowerCase().includes(q)));
+  if (f.sort === 'likes') list = [...list].sort((a, b) => b.up - a.up || (b.up - b.down) - (a.up - a.down));
   if (f.sort === 'down') list = [...list].sort((a, b) => (b.down - b.up) - (a.down - a.up) || b.down - a.down);
   if (f.sort === 'low') list = [...list].sort((a, b) => a.rating - b.rating);
+  if (f.reverse) list = [...list].reverse();
   if (!list.length) box.append(el('div', 'aempty', data.items.length ? '조건에 맞는 리뷰가 없어요.' : '아직 리뷰가 없어요.'));
   for (const it of list) box.append(reviewCard(it, data));
   adminBody.replaceChildren(box);
@@ -2207,12 +2214,37 @@ function voteRow(rv) {
   return row;
 }
 
+// 한줄평 정렬: 좋아요 많은 순(기본) · 최신순, 그리고 지금 순서를 뒤집는 역순. 메뉴를 옮겨도 고른 순서를 기억한다
+const REVIEW_SORT = { key: 'likes', reverse: false };
+
+function sortReviews(items) {
+  // 한줄평 id 는 작성 시각(YYYYMMDDHHMMSS…)이라 글자 순서가 곧 시간 순서
+  const newer = (a, b) => String(b.id).localeCompare(String(a.id));
+  const by = REVIEW_SORT.key === 'latest'
+    ? newer
+    : (a, b) => b.up - a.up || (b.up - b.down) - (a.up - a.down) || newer(a, b);
+  const out = [...items].sort(by);
+  return REVIEW_SORT.reverse ? out.reverse() : out;
+}
+
 function reviewListItems(list, head, items) {
-  head.replaceChildren(items.length
-    ? document.createTextNode('한줄평 ' + items.length + '개')
-    : document.createTextNode('아직 한줄평이 없어요'));
-  if (items.length) head.append(el('span', null, ' · 도움이 된 순'));
-  list.replaceChildren(...items.map(rv => {
+  head.replaceChildren(document.createTextNode(items.length ? '한줄평 ' + items.length + '개' : '아직 한줄평이 없어요'));
+  if (items.length > 1) {
+    const sorts = el('div', 'rsort');
+    const mk = (label, on, fn) => {
+      const b = el('button', null, label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => { fn(); reviewListItems(list, head, items); });
+      return b;
+    };
+    sorts.append(
+      mk('최신순', REVIEW_SORT.key === 'latest', () => { REVIEW_SORT.key = 'latest'; }),
+      mk('좋아요 많은 순', REVIEW_SORT.key === 'likes', () => { REVIEW_SORT.key = 'likes'; }),
+      mk('⇅ 역순', REVIEW_SORT.reverse, () => { REVIEW_SORT.reverse = !REVIEW_SORT.reverse; }));
+    head.append(sorts);
+  }
+  list.replaceChildren(...sortReviews(items).map(rv => {
     const li = el('li');
     const top = el('div', 'rtop');
     top.append(starsEl(rv.rating), el('span', 'when', rv.at));
