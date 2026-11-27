@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This license covers the source code in this repository only. It does NOT cover
-the Seoul National University of Science and Technology (SeoulTech) logos, the
-mascot images in static/img/, the campus map illustration, or the materials
-collected from SeoulTech websites under data/. Those belong to their respective
-owners. See README.md ("라이선스" section) for details.
