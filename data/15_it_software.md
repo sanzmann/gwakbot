@@ -1,0 +1,41 @@
+# 공용소프트웨어 (학생 무료 프로그램)
+- 출처: https://itc.seoultech.ac.kr/device/sw
+- 수집일: 2026-11-27
+
+- 회사명 | 소프트웨어
+- Microsoft | Office365, OneDrive (클라우드 서비스 가입 후 사용 가능)
+- Windows 10 Education 업그레이드 ※ 업그레이드 라이선스로 학교 자산이면서 윈도우 라이선스 보유 PC에 한함
+- Google | Google Workspace (Gmail, Drive 클라우드 서비스 가입 후 사용 가능)
+- TIBCO | Spotfire 11.4
+- Matlab | R2024b
+- Microsoft Azure | Visual Studio Community 2019, Microsoft SQL Server 2019, Windows Server 2019 등
+- Autodesk | AutoCAD, MAX, Revit 등 (교육기관 무료 등록 제품, 업무용 제외, 개인 회원 가입 필요)
+- OriginLab | OriginPro 2024 (동시 사용 30User, 학내사용)
+- CrystalMaker Software Ltd | CrystalMaker (학내사용)
+- F-Chart Software | EES (학내사용)
+- Intelligen Inc | SuperPro Designer 13 (학내사용)
+
+- 회사명 | 소프트웨어 | 비고
+- Microsoft | Windows 10 업그레이드 ※ 업그레이드 라이선스로 새 PC에 설치불가하며, 학내 PC구매시 윈도우도 함께 구매해야됨
+- Office 2021, 2019, 2016
+- 한글과컴퓨터 | 한글 2022, 2020, 2018
+- Adobe | Adobe CC (Photoshop, Illustrator, InDesign, Promiere, Lightroom, After Effects, Acrobat DC) 등 | 1,142 User
+- 이스트소프트 | 알툴즈 통합팩( 알약 제외 )
+- 데이타솔루션 | SPSS Statistics 29, AMOS 29 | 동시접속 65 User, 동시접속 10 User
+- SAS | SAS 9.4
+- 안랩 | 백신(V3 IS 9.0), 패치관리시스템, 내PC지키미 개인정보보호 솔루션
+
+- 회사명 | 소프트웨어 (사용가능한 버전 또는 수량) | 설치장소
+- Dassault System | Abaqus (SIMULIA Academic, 120User) | 아름관 401호, 공과대학 전산해석실
+- Ansys | Ansys (Academic Multiphysics Campus Solution, 100User) | 공과대학 전산해석실
+- PTC | CREO (University Plus Academic Campus Pack, 50User) | 공과대학 전산해석실
+- LUXION | KeyShot 2023(Labpack for Education 10, 40User) | 다빈치관 516호
+- Midas Soft | Midas (Gen Academic, 50User) | 아름관 401호
+- 알서포트 | RemoteView (Enterprise, 50Agent) ※ 공과대학 자율실습실 접속을 위한 원격 접속 프로그램 | 공과대학 (내선 7265) 에 문의
+- Mcneel | Rhino - V7 ( Win, Mac) , 210User 사용가능 - V6 ( Win) , 60User 사용가능 | 다빈치관 516호, 아름관 401호
+- StataCorp LLC | STATA (BE 18, 25User) | 상상관 822호, 무궁관 508호, 무궁관 615호
+- Chaos Group | V-Ray (EDU Site Term License, 70User) | 아름관 401호
+- Trimble | SketchUp Pro(50User) | 아름관 221호
+- MAXON | ZBrush 2024(31User) | 다빈치관 401호
+- COMPUTERS & STRUCTURES, INC | SAP2000(60User) | 아름관 221호
+- COMSOL | Multiphysics(30User) | 프론티어관 502호

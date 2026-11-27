@@ -20,7 +20,7 @@ BASE = "https://www.seoultech.ac.kr"
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 HEADERS = {"User-Agent": "Mozilla/5.0 (kwakbot; +https://github.com/sanzmann/gwakbot)"}
 
-# (파일명, 제목, 경로). 파일명 앞 숫자는 주제별 묶음.
+# (파일명, 제목, 경로). 파일명 앞 숫자는 주제별 묶음. 경로가 http 로 시작하면 다른 학교 사이트(정보전산원 등)
 PAGES = [
     ("10_campus_location", "오시는 길 (교통)", "/intro/campinfo/location"),
     ("10_campus_parking", "주차 안내", "/intro/campinfo/parking"),
@@ -31,9 +31,20 @@ PAGES = [
     ("12_campus_housing", "생활관 (기숙사)", "/life/support/housing"),
     ("12_campus_clinic", "보건진료소", "/life/attatched/clinic"),
     ("12_campus_counsel", "학생상담센터", "/life/jobinfo/life"),
+    ("12_campus_certificate", "증명서 발급 (재학·성적·졸업증명서)", "/service/sccenter/certificate"),
+    ("12_campus_lostproperty", "유실물 센터 (분실물)", "/service/lostproperty"),
+    ("12_campus_disability", "장애학생지원센터", "/life/attatched/support"),
+    ("12_campus_rights", "인권센터 (성희롱·성폭력 상담)", "/life/jobinfo/equal"),
     ("13_history", "연혁", "/intro/univ/histroy/01"),
     ("13_mascot", "마스코트", "/intro/symbol/mascot/intro"),
+    ("15_it_wifi", "무선인터넷 (와이파이)", "https://itc.seoultech.ac.kr/service/wifi"),
+    ("15_it_mail", "웹메일 (학교 이메일)", "https://itc.seoultech.ac.kr/service/mail"),
+    ("15_it_software", "공용소프트웨어 (학생 무료 프로그램)", "https://itc.seoultech.ac.kr/device/sw"),
+    ("15_it_cloud", "클라우드 서비스", "https://itc.seoultech.ac.kr/service/cloud"),
+    ("15_it_app", "스마트캠퍼스 앱", "https://itc.seoultech.ac.kr/service/app"),
     ("20_academic_course", "수강신청", "/life/info/college/course"),
+    ("20_academic_hakjuk_edit", "학적부 기재사항 정정", "/life/info/college/hakjuk_edit"),
+    ("20_academic_delay", "학사학위취득유예 (졸업유예)", "/life/info/college/delay_j"),
     ("20_academic_rest", "휴학/복학", "/life/info/college/rest"),
     ("20_academic_caution", "학사경고", "/life/info/college/caution"),
     ("20_academic_leave", "제적/자퇴", "/life/info/college/leave"),
@@ -59,6 +70,8 @@ PAGES = [
     ("22_tuition_return", "등록금 반환 안내", "/life/tution/returnpay"),
     ("23_student_id", "학생증 발급", "/life/student/studentid"),
     ("23_student_club", "동아리", "/life/student/organ/club"),
+    ("23_student_union", "총학생회·학생자치기구", "/life/support/organ/union"),
+    ("23_student_support", "학교생활지원 (학위복 대여·배상책임보험 등)", "/life/student/support/task6"),
     ("24_military_info", "학생 병무 안내", "/life/military/info"),
     ("24_military_reserve", "예비군 안내", "/life/military/reserve"),
     ("30_college_eng", "공과대학 소개", "/univ/univ/eng/intro"),
@@ -144,8 +157,12 @@ def _scholarship_markdown(root: Tag) -> str:
     return "\n".join(lines).strip()
 
 
+def _url(path: str) -> str:
+    return path if path.startswith("http") else BASE + path
+
+
 def fetch_page(path: str) -> str:
-    r = requests.get(BASE + path, headers=HEADERS, timeout=15)
+    r = requests.get(_url(path), headers=HEADERS, timeout=15)
     r.raise_for_status()
     soup = BeautifulSoup(r.text, "lxml")
     root = soup.select_one("#contents") or soup.body
@@ -176,8 +193,8 @@ def refresh_pages() -> list[tuple[str, int]]:
             report.append((fname, 0))
             print(f"건너뜀 {fname}: 본문이 거의 없음 ({len(md)}자)")
             continue
-        header = f"# {title}\n- 출처: {BASE}{path}\n- 수집일: {today}\n\n"
-        (DATA_DIR / f"{fname}.md").write_text(header + md + "\n", encoding="utf-8")
+        header = f"# {title}\n- 출처: {_url(path)}\n- 수집일: {today}\n\n"
+        (DATA_DIR / f"{fname}.md").write_text(header + md + "\n", encoding="utf-8", newline="\n")
         report.append((fname, len(md)))
     return report
 

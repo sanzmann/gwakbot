@@ -59,14 +59,27 @@ CASES: list[tuple[str, tuple[str, ...]]] = [
     ("동아리 뭐 있어?", ("23_student_club",)),
     ("학교 지하철로 어떻게 가?", ("10_campus_location",)),
     ("미래관 어디야?", ("14_campus_map",)),
-    ("장애학생지원센터 전화번호", ("11_campus_phone",)),
-    ("총학생회 연락처", ("11_campus_phone",)),
+    ("장애학생지원센터 전화번호", ("11_campus_phone", "12_campus_disability")),
+    ("총학생회 연락처", ("11_campus_phone", "23_student_union")),
     # 장학·등록금·병무
     ("근로장학생 하고 싶어", ("21_scholarship",)),
     ("국가장학금 신청", ("21_scholarship", "auto_notices")),
     ("등록금 분할납부 돼?", ("22_tuition_divide",)),
     ("휴학하면 등록금 돌려받아?", ("22_tuition_return", "20_academic_rest")),
     ("예비군 훈련 어디서 받아?", ("24_military",)),
+    # 2026-11-27 새로 모은 자료
+    ("와이파이 어떻게 연결해?", ("15_it_wifi",)),
+    ("학교 이메일 만들고 싶어", ("15_it_mail",)),
+    ("MS 오피스 무료로 쓸 수 있어?", ("15_it_software", "15_it_cloud")),
+    ("포토샵 학교에서 무료야?", ("15_it_software",)),
+    ("재학증명서 어디서 떼?", ("12_campus_certificate",)),
+    ("지갑 잃어버렸어", ("12_campus_lostproperty",)),
+    ("졸업유예 신청하려면?", ("20_academic_delay", "20_academic_graduate")),
+    ("학적부 이름 정정", ("20_academic_hakjuk_edit",)),
+    ("성희롱 상담 받을 수 있는 곳", ("12_campus_rights",)),
+    ("장애학생 지원 받고 싶어", ("12_campus_disability",)),
+    ("총학생회는 뭐 해?", ("23_student_union",)),
+    ("학위복 대여", ("23_student_support",)),
 ]
 
 

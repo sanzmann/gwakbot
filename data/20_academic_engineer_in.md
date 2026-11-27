@@ -1,6 +1,6 @@
 # 공학교육인증
 - 출처: https://www.seoultech.ac.kr/life/info/special/engineer_in
-- 수집일: 2026-10-01
+- 수집일: 2026-11-27
 
 - 공학교육의 발전 및 새롭고 창의적인 접근방법 고취를 목적으로 한국공학교육인증원 (Accreditation Board for Engineering Education of Korea : ABEEK)에서 추진하는 인증제도.
 - 학생 중심의 교육 (Demand Driven Education) 및 학습성과 (Learning outcomes)를 중시하는 공학교육에 중점.

@@ -1,6 +1,6 @@
 # 체육관
 - 출처: https://www.seoultech.ac.kr/life/student/welfare/gym
-- 수집일: 2026-10-01
+- 수집일: 2026-11-27
 
 - 편의시설정보
 - 체육관
