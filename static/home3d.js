@@ -1071,6 +1071,8 @@ export function initHome3D({ stage, tip, onPick, isActive, topInset }) {
       turn.v = clamp(turn.v, -24, 24);
       turn.rest = 0;
     }
+    // 튜토리얼이 '메뉴를 직접 끌어 봤는지' 알 수 있게 알린다
+    if (drag && was && was.moved) stage.dispatchEvent(new CustomEvent('kwak-drag', { bubbles: true, detail: { key: was.key } }));
     drag = null; down = null; turn.on = false;
     if (e.pointerType === 'touch') { pointer.inside = false; setHover(null); }
     else { hovered = undefined; setHover(pick()); }
