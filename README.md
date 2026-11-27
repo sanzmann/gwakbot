@@ -1,43 +1,90 @@
-# 곽봇 (KwakBot)
+# 곽봇 (KwakBot) — 서울과기대 안내 챗봇
 
-서울과학기술대학교 학생을 위한 안내 챗봇. FastAPI + LLM(Groq 무료 / Claude 선택) 기반.
+서울과학기술대학교 학생을 위한 비공식 안내 챗봇입니다. 학사 일정, 오늘 식단, 공지사항, 건물 위치,
+졸업요건, 장학금, 증명서 발급, 와이파이 연결처럼 학교 홈페이지 여러 곳과 한글·PDF 첨부파일에 흩어진 정보를
+**물어보기만 하면** 찾아서 알려줍니다.
 
-## 기능
-- 학교 정보(위치, 교통, 단과대학, 문의처 등) Q&A
-- 학교 홈페이지 공지사항(일반/학사/장학/취업)·학사일정(학부+대학원)·식단 자동 수집 (GitHub Actions 가 매일 08:00·19:00 KST 에 수집해 저장소에 커밋)
-- 식단: 생활관 식당 주간 식단표·이용시간, 교내 식당(ST:Table=제1학생회관 / ST:Dining=제2학생회관) 메뉴·가격, 테크노파크 주간 식단표(이미지)
-- 학사안내·교통·전화번호·시설·장학·등록금·증명서 발급·유실물 등 정적 안내 페이지 49개와
-  정보전산원 안내 5개(와이파이·학교 메일·무료 소프트웨어·클라우드·스마트캠퍼스 앱) 수집 (`python -m app.pages`)
-- 캠퍼스 지도의 건물 43개·주요 호실 500여 개 (학과 사무실, 식당, 은행 등 위치) (`python -m app.campus_map`)
-- 졸업요건 요약(학번별 졸업학점·졸업필수항목), 학과별 교육과정·교과목 개요 (`python -m app.curriculum`)
-- 장학금 상세 — 학교가 한글/PDF 로만 올린 안내문을 파싱 (`python -m app.scholarship`)
-- 공지사항은 제목뿐 아니라 최신 글의 본문 일부까지 수집
-- 위치를 묻는 답변에는 **핀 찍힌 캠퍼스 지도 이미지**를 함께 표시 (클릭하면 크게)
-- 캠퍼스 지도 팝업: OSM 기반 **상세 지도**(건물 윤곽·길·편의점·흡연구역 등)와 학교 일러스트 지도 전환,
-  확대·드래그, 건물 클릭 시 입주 학과·호실 정보 (`python -m app.osm_map` 으로 갱신)
-- 질문과 관련된 자료만 골라 LLM 에 전달 (바이그램+IDF 검색) — 무료 티어 토큰 한도 대응
-- `data/*.md` 에 적은 자료를 지식 베이스로 사용 (파일 추가만 하면 학습 없이 반영)
-- 홈 대시보드: 오늘 식단, 다가오는 학사일정(D-day), 최근 공지, 자주 가는 사이트 바로가기
-- 학생회관 식당(제1 ST:Table / 제2 ST:Dining) 판매 메뉴 89가지에 **별점(0.5~5점, 0.5 간격)과 한줄평**.
-  별점순·리뷰 많은 순으로 정렬해 학생들이 많이 먹는 메뉴를 보고 고를 수 있습니다
-- **3D 홈 화면**: 별이 반짝이는 우주 한가운데에 곽봇이 떠 있고 밥공기·확성기·달력·국수·사슬·지도가 둘레를 떠다닙니다.
-  곽봇을 누르면 대화, 메뉴를 누르면 그 정보가 뜹니다. 메뉴는 끌어서 어디든 옮길 수 있고
-  서로 부딪히면 튕겨 나갑니다. 곽봇은 끌면 몸이 빙글 돕니다 (`static/home3d.js`)
-- **3D 캠퍼스 지도**: 학교 일러스트를 입체 판 위에 올린 디오라마. 끌어서 이동, 휠로 확대,
-  오른쪽 버튼(두 손가락)으로 회전, 핀을 누르면 건물 정보 (`static/map3d.js`)
-- 마스코트(테크뇽 로봇) 기반 채팅 UI, 추천 질문, 답변 실시간 스트리밍, 마크다운 렌더링
+> 🔗 **바로 써보기: https://gwakbot.onrender.com**
+>
+> 무료 서버라서 15분 동안 아무도 들어오지 않으면 잠듭니다. **처음 접속할 때 30초~1분 정도 걸릴 수 있습니다.**
+> 빈 화면이 보이면 잠시 기다려 주세요. PC와 휴대폰 모두 됩니다.
 
-## 실행 방법
+![곽봇 홈 화면](docs/screenshots/home.jpg)
+
+## 스크린샷
+
+| 질문하면 자료를 찾아 답하고, 위치는 지도에 핀으로 | 3D 캠퍼스 지도 |
+|---|---|
+| ![채팅 답변](docs/screenshots/chat.jpg) | ![3D 캠퍼스 지도](docs/screenshots/map3d.jpg) |
+| **답변 아래 핀 찍힌 지도** | **학생회관 식당 메뉴 별점·한줄평·좋아요** (예시 데이터로 찍은 화면) |
+| ![답변 속 지도](docs/screenshots/chat-map.jpg) | ![식당 리뷰](docs/screenshots/review.jpg) |
+
+<img src="docs/screenshots/mobile.jpg" alt="휴대폰 화면" width="260">
+
+*휴대폰 화면 — 화면 비율에 맞춰 메뉴가 곽봇 위아래로 배치됩니다.*
+
+## 사용법
+
+1. **홈 화면**: 가운데 곽봇 둘레에 떠 있는 물건을 누르면 그 정보가 뜹니다.
+   - 🍚 밥공기: 오늘 식단 (생활관·테크노파크)
+   - 📢 확성기: 최근 공지사항
+   - 📅 달력: 다가오는 학사일정 (D-day)
+   - 🍜 국수: 학생회관 식당 메뉴와 별점
+   - 🔗 사슬: 자주 가는 사이트 (수강신청·학생포털 등)
+   - 🗺️ 지도: 3D 캠퍼스 지도
+   - 물건은 끌어서 옮길 수 있고, 서로 부딪히면 튕겨 나갑니다. 곽봇을 끌면 몸이 돌아갑니다.
+2. **곽봇을 누르면 대화**가 시작됩니다. 예를 들어 이렇게 물어보세요.
+   - "공결 신청 어떻게 해?", "전공 바꾸고 싶어", "휴학하고 싶어"
+   - "미래관 어디야?", "도서관 몇 시까지 해?", "와이파이 어떻게 연결해?"
+   - "재학증명서 어디서 떼?", "MS 오피스 무료로 쓸 수 있어?", "오늘 점심 뭐야?"
+   - "컴공 3학년 2학기 과목", "장학금 관련 최근 공지 있어?"
+3. **답변이 틀렸으면** 답변 아래 '🚩 이 답변이 틀렸나요?' 나 화면 맨 아래 '잘못된 정보 알려주기' 로 알려 주세요.
+   운영자가 확인해 자료에 반영합니다.
+4. **식당 별점**: 🍜 를 눌러 메뉴를 고르고 별점(0.5~5점)과 한줄평을 남깁니다.
+   다른 사람의 한줄평이 도움이 되면 👍, 아니면 👎 를 누를 수 있습니다.
+
+> 곽봇은 학교가 공식으로 운영하는 서비스가 아닙니다. 중요한 일은 담당 부서에 꼭 확인하세요.
+
+## 주요 기능
+
+- **학교 자료 기반 Q&A**: 질문과 관련된 학교 자료만 골라 AI(LLM) 에게 건네고, 그 자료를 근거로만 답하게 합니다.
+  자료에 없으면 지어내지 말고 "자료에 없다" 고 말하도록 지시합니다
+- **자동 수집**: 공지사항(일반·학사·장학·취업)·학사일정(학부·대학원)·식단을 GitHub Actions 가 매일 08:00·19:00(KST) 에 모읍니다
+- **학교 홈페이지 안내 페이지 54개**: 학사안내·교통·전화번호·시설·장학·등록금·증명서 발급·유실물 등 49개와
+  정보전산원 안내 5개(와이파이·학교 메일·무료 소프트웨어·클라우드·스마트캠퍼스 앱)
+- **한글·PDF 첨부까지**: 학교가 첨부파일로만 올린 장학금 안내문, 교육과정 PDF 를 직접 풀어서 읽습니다
+- **캠퍼스 지도**: 건물 43개·주요 호실 500여 개. 위치를 묻는 답변에는 핀 찍힌 지도를 함께 보여줍니다
+- **3D 홈·3D 지도** (three.js): 우주에 떠 있는 곽봇, 끌고 부딪히는 메뉴, 학교 일러스트를 올린 입체 지도
+- **식당 별점·한줄평·좋아요**: 학생회관 메뉴 89가지. 별점순·리뷰 많은 순 정렬, 도움이 된 한줄평이 위로
+- **제보함·관리자 모드**: 학생 제보를 모아 운영자가 다듬어 자료에 추가. 채팅창에 `su -` 로 관리자 모드
+- **검색 정확도 평가 도구**: 학생 질문 59개로 '맞는 자료를 찾아오는지' 를 잽니다 (아래 [검색 정확도 평가](#검색-정확도-평가))
+- **공개 운영 대비**: 사용량 제한(IP당·전체), 한국 시간 기준 날짜, 학교 서버 인증서 문제 대응, 3D 를 못 쓰는 기기는 평면 화면으로
+
+## 어떻게 동작하나
+
+```
+[학교 홈페이지·정보전산원] ──(GitHub Actions, 하루 2번 / 수집 스크립트)──▶ data/*.md  (지식 베이스)
+                                                                          │
+학생 질문 ─▶ FastAPI 서버 ─▶ 검색 (app/retrieval.py: 질문과 겹치는 자료 조각 고르기) ─┘
+                │
+                └─▶ Groq LLM 에 '자료 + 질문' 전달 ─▶ 답변을 한 글자씩 화면으로 스트리밍
+별점·한줄평·제보 ─▶ Supabase(Postgres) 에 저장
+```
+
+AI 를 학습(파인튜닝)시키지 않습니다. 질문이 올 때마다 관련 자료를 찾아 함께 건네는 방식(RAG)이라
+`data/` 에 파일을 추가하기만 하면 바로 답변에 반영됩니다.
+
+## 실행 방법 (내 컴퓨터)
 
 **Windows 에서 가장 쉬운 방법**: `곽봇 실행.bat` 더블클릭 → 서버가 켜지고 브라우저가 자동으로 열림. 창을 닫으면 종료.
 
-처음 한 번은 아래 설치가 필요:
+처음 한 번은 아래 설치가 필요합니다 (Python 3.13).
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate        # Windows
+.venv\Scripts\activate        # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-copy .env.example .env          # GROQ_API_KEY 채우기 (console.groq.com 무료 발급)
+copy .env.example .env          # GROQ_API_KEY 채우기 (console.groq.com 에서 무료 발급)
 uvicorn app.main:app --reload
 ```
 
@@ -55,7 +102,7 @@ GitHub 저장소를 [Render](https://render.com) 에 연결하면, `main` 에 �
 1. 코드를 GitHub 에 올립니다 — `git push origin main`
 2. Render 가입 → **New ＞ Blueprint** → 곽봇 저장소 선택 → `render.yaml` 을 읽어 설정이 채워집니다
 3. `GROQ_API_KEY` 칸에 키를 붙여넣고 (`.env` 에 있는 값) **Apply**
-4. 몇 분 뒤 주소가 나오면 접속 — 첫 접속 때 학교 홈페이지 수집이 돌아 조금 느립니다
+4. 몇 분 뒤 주소가 나오면 접속합니다
 5. 제보함·리뷰 관리는 **채팅창에 `su -`** 를 치고 비밀번호를 넣으면 열립니다 (관리자 모드, `exit` 로 나가기).
    비밀번호는 Render Environment 의 `ADMIN_PASSWORD` — 없으면 자동 생성된 `ADMIN_TOKEN` 값입니다.
    예전 방식인 `https://주소/admin/reports?token=토큰` 도 그대로 됩니다
@@ -77,44 +124,50 @@ GitHub 저장소를 [Render](https://render.com) 에 연결하면, `main` 에 �
   Groq 무료 한도를 한 명이 다 태우지 못하게 하는 장치입니다. `CHAT_LIMIT_PER_IP`,
   `CHAT_LIMIT_TOTAL`, `CHAT_LIMIT_PER_MIN` 으로 조절합니다 (`/health` 에서 오늘 사용량 확인).
 - **무료 플랜은 15분간 접속이 없으면 잠듭니다.** 다음 접속자가 30초~1분 기다립니다.
-  (유료 플랜으로 올리거나, 그대로 두고 "처음엔 좀 느려요" 라고 안내해도 됩니다.)
 - **리뷰·제보는 `DATABASE_URL`(Supabase)이 있어야 남습니다** — 무료 플랜의 디스크는 임시 저장소라
   파일로 두면 서버가 잠들었다 깨거나 다시 배포될 때 사라집니다. 제보함에서 '자료에 추가' 한 문장도
   데이터베이스에 함께 남기고, 서버가 뜰 때 `data/` 에 다시 붙여 넣습니다. `/health` 의 `reviews`·`reports` 가
   `database` 인지 확인하세요.
-  (Render 의 유료 Persistent Disk 를 붙이면 보존됩니다.)
 - **자료 수정은 깃으로**: 공개 서버의 `data/` 에 추가한 내용도 재시작 때 사라지므로,
   내 컴퓨터에서 고쳐 푸시하는 쪽이 안전합니다.
 - **학교 서버 인증서**: 학교 홈페이지가 중간 인증서를 보내주지 않아서, `certs/` 의 중간 인증서를
-  함께 신뢰 목록에 넣어 수집합니다 (`app/net.py`). 리눅스 서버에서도 그대로 동작합니다.
+  함께 신뢰 목록에 넣어 수집합니다 (`app/net.py`). 인증서 검증을 끄지 않습니다.
 
 ## 구조
 ```
 app/
-  main.py       FastAPI 서버, /api/chat SSE 스트리밍, /api/home 홈 카드 데이터
+  main.py       FastAPI 서버, /api/chat SSE 스트리밍, /api/home 홈 카드 데이터, 리뷰·제보·관리자 API
+  bot.py        시스템 프롬프트 구성 (persona.md + 검색한 자료)
+  retrieval.py  질문 관련 자료 검색 (바이그램 + IDF, 말끝 떼기·동의어·제목 가산점·길이 감점)
+  providers.py  LLM 백엔드 (groq / claude), .env 의 LLM_PROVIDER 로 전환, Groq 모델 폴백
+  canned.py     탄생 이야기처럼 글자 그대로 답해야 하는 물음 (AI 를 거치지 않음)
   home.py       수집한 자료에서 홈 화면 요약 생성
-  reports.py    학생 제보 저장·조회 (데이터베이스, 없으면 reports/reports.jsonl)
   reviews.py    식당 메뉴 별점·한줄평·좋아요 (데이터베이스, 없으면 reviews/)
+  reviewdb.py   Postgres(Supabase) 연결과 표
+  reports.py    학생 제보 저장·조회, 운영자가 다듬은 문장을 자료에 추가
+  admin.py      채팅창 `su -` 관리자 로그인 (서명 쿠키, 무차별 대입 방지)
   limits.py     공개 운영용 사용량 제한 (IP당/전체 하루 질문 수)
   clock.py      한국 시간 기준 날짜 (배포 서버는 UTC 로 돌기 때문)
   net.py        학교 서버 인증서 대응 (certifi + certs/*.pem 묶음, 윈도우·리눅스 공통)
-  bot.py        시스템 프롬프트 구성
-  providers.py  LLM 백엔드 (groq / claude), .env 의 LLM_PROVIDER 로 전환, Groq 모델 폴백
-  retrieval.py  질문 관련 자료 검색 (바이그램 + IDF)
-  scraper.py    공지·학사일정 수집 → data/auto_*.md  (수동: python -m app.scraper, 식단도 함께 갱신)
-                평소엔 GitHub Actions 가 하루 2번 돌린다. 서버는 긁지 않고 깃에 담겨온 자료를 쓴다
-  menu.py       생활관 식단표 + 교내 식당 메뉴 → data/auto_menu.md  (수동: python -m app.menu)
+  scraper.py    공지·학사일정 수집 → data/auto_*.md  (평소엔 GitHub Actions 가 하루 2번 실행)
+  menu.py       생활관 식단표 + 교내 식당 메뉴 → data/auto_menu.md
+  pages.py      홈페이지·정보전산원 안내 페이지 → data/NN_*.md  (수동: python -m app.pages)
   curriculum.py 교육과정 PDF → data/25_curriculum_*.md  (수동, 연 1회면 충분)
   scholarship.py 장학금 첨부파일 → data/21_scholarship_detail.md  (수동)
   hwp.py        한글(.hwp/.hwpx)·PDF 본문 추출기
-  pages.py      홈페이지 정적 안내 페이지 → data/NN_*.md  (수동: python -m app.pages, 결과는 깃에 커밋)
   campus_map.py 캠퍼스지도의 건물·시설·호실 → data/14_campus_map.md + static/campus_buildings.json(핀 좌표)
+  osm_map.py    (예전 실험) OpenStreetMap 상세 지도 데이터 — 지금 화면에서는 쓰지 않음
 data/           학교 정보 마크다운 (지식 베이스). auto_*.md 는 자동 생성
-static/         채팅 UI (img/ 에 마스코트 이미지)
+static/         채팅 UI (index.html), img/ 에 로고·마스코트 이미지
   home3d.js     3D 홈 무대 — 곽봇과 물건들을 도형으로 조립해 그린다 (모델 파일 없음)
   map3d.js      3D 캠퍼스 지도 — 일러스트를 올린 판 + 핀 + 구름
+tools/
+  retrieval_eval.py  검색 정확도 평가 (python -m tools.retrieval_eval)
+  campus_3d.py       (예전 실험) Blender 캠퍼스 조감도 렌더 스크립트 — 지금 화면에서는 쓰지 않음
+docs/screenshots/  README 스크린샷
+persona.md      곽봇의 성격·말투 설정
 .github/workflows/collect.yml  하루 2번 자동 수집 → data/auto_* 커밋 → 재배포
-DEVLOG.md       개발 일지
+DEVLOG.md       개발 일지 (언제, 무엇을, 왜 했는지)
 ```
 
 ## 제보 받기
@@ -157,7 +210,7 @@ DEVLOG.md       개발 일지
 
 ## 식당 메뉴 별점
 
-학생회관 식당 메뉴마다 별점(0.5~5점)과 한줄평을 남길 수 있습니다. 홈의 🍜 **학생회관 식당** 타일로 들어갑니다.
+학생회관 식당 메뉴마다 별점(0.5~5점)과 한줄평을 남길 수 있습니다. 홈의 🍜 **국수** 를 눌러 들어갑니다.
 
 - 메뉴 id 는 `식당|브랜드|메뉴` 를 해시한 값입니다. 가격이 바뀌어도 리뷰가 떨어져 나가지 않고,
   이름이 같은 메뉴가 두 식당에 있어도(고기든든·된장찌개 등 14가지) 서로 섞이지 않습니다.
@@ -194,7 +247,9 @@ AI 는 설정을 자기 말투로 바꿔 말하므로, 흔한 물음은 AI 를 �
 문장을 바꾸려면 두 파일을 함께 고치세요.
 
 ## LLM 백엔드 바꾸기
-`.env` 의 `LLM_PROVIDER` 를 `groq` 또는 `claude` 로 바꾸면 됩니다. 기본은 무료인 Groq(`qwen/qwen3.8-27b`).
+`.env` 의 `LLM_PROVIDER` 를 `groq` 또는 `claude` 로 바꾸면 됩니다. 기본은 무료인 Groq 이고,
+`openai/gpt-oss-120b` → `qwen/qwen3.8-27b` → `openai/gpt-oss-20b` 순서로 시도합니다
+(한도에 걸리면 다음 모델로 넘어감, `GROQ_MODELS` 로 조절).
 
 ## 지식 추가하기
 `data/` 폴더에 `.md` 파일을 추가하면 됩니다. 학교 홈페이지에 없는 내용(재학생만 아는 정보)도
@@ -202,7 +257,8 @@ AI 는 설정을 자기 말투로 바꿔 말하므로, 흔한 물음은 AI 를 �
 이때 첫 줄에 출처와 날짜를 적어두면 나중에 검증하기 좋습니다.
 
 - 낱개 사실(전화번호, 메뉴, 공지 등)은 `- ` 목록으로 한 줄씩
-- 순서가 중요한 절차는 `- ` 없이 번호를 붙인 한 문단으로 (검색기가 한 덩어리로 유지해서 단계가 빠지지 않습니다) 파일명 순으로 읽히며 서버 재시작 없이 다음 요청부터 반영됩니다.
+- 순서가 중요한 절차는 `- ` 없이 번호를 붙인 한 문단으로 (검색기가 한 덩어리로 유지해서 단계가 빠지지 않습니다)
+- 파일명 순으로 읽히며 서버 재시작 없이 다음 요청부터 반영됩니다
 
 ## 검색 정확도 평가
 곽봇이 엉뚱하게 답하는 가장 흔한 이유는 '맞는 자료를 못 찾아서' 입니다. `tools/retrieval_eval.py` 에
@@ -226,3 +282,70 @@ python -m tools.retrieval_eval        # 틀린 것만 자세히 보려면 -v
 
 평가 세트에 맞춰 고친 것이므로, 평가에 넣지 않은 질문 25개로 따로 비교해 대부분 좋아진 것을 확인했습니다
 (예: "등록금 언제까지 내?", "주차 등록", "학사경고 몇 번이면 제적" 이 공지 대신 맞는 안내를 찾음).
+
+## 알려진 한계
+- **AI 가 가끔 지어냅니다.** 자료에 없는 메뉴 경로("통합정보시스템 → 학사 → …")나 다른 부서의 전화번호를
+  붙이는 경우가 있습니다. 시스템 프롬프트로 막고 있지만 완전하지 않습니다. 그래서 제보 기능을 두었습니다
+- **자료가 없는 주제**: 셔틀버스, 헬스장 요금, 성적 이의신청, 사물함, 학과별 등록금 액수, 생활관 생활 규칙 —
+  학교 홈페이지에서 공개된 안내를 찾지 못했습니다
+- 로그인해야 보이는 정보(개인 성적, 이번 학기 실제 시간표 등)는 알 수 없습니다
+- 좋아요·별점은 로그인 없이 브라우저 단위로 구분하므로 브라우저를 바꾸면 다시 누를 수 있습니다
+
+## 사용한 기술과 참고자료 (출처)
+
+### 직접 만든 것
+`app/`, `static/`, `tools/` 의 코드, `persona.md`, 재학생 제보를 정리한 `data/03_tips_registration.md`,
+학교 안내를 요약한 `data/04_systems.md` 입니다. 개발에는 아래 [AI 도구 사용](#ai-도구-사용) 에 적은 대로 AI 코딩 도구를 함께 썼습니다.
+
+### 오픈소스 라이브러리 (서버, `requirements.txt`)
+| 라이브러리 | 용도 | 라이선스 |
+|---|---|---|
+| [FastAPI](https://fastapi.tiangolo.com) | 웹 서버·API | MIT |
+| [Uvicorn](https://www.uvicorn.org) | ASGI 서버 | BSD-3-Clause |
+| [Requests](https://requests.readthedocs.io) | 학교 홈페이지 수집 | Apache-2.0 |
+| [Beautiful Soup 4](https://www.crummy.com/software/BeautifulSoup/), [lxml](https://lxml.de) | HTML 파싱 | MIT, BSD-3-Clause |
+| [pypdf](https://github.com/py-pdf/pypdf) | PDF 본문 추출 | BSD-3-Clause |
+| [olefile](https://github.com/decalage2/olefile) | 한글(.hwp) 파일 읽기 | BSD-2-Clause |
+| [Pillow](https://python-pillow.org) | 개발 중 마스코트 그림 배경 처리 (지금 서버 코드에서는 안 씀) | MIT-CMU |
+| [psycopg 3](https://www.psycopg.org) | Postgres 연결 | LGPL-3.0 |
+| [groq](https://github.com/groq/groq-python), [anthropic](https://github.com/anthropics/anthropic-sdk-python) | LLM API 클라이언트 | Apache-2.0, MIT |
+| python-dotenv, python-multipart, certifi, truststore, tzdata | 설정·폼·인증서·시간대 | BSD-3-Clause, Apache-2.0, MPL-2.0, MIT, Apache-2.0 |
+
+### 오픈소스 라이브러리 (화면, CDN 으로 불러옴)
+| 라이브러리 | 용도 | 라이선스 |
+|---|---|---|
+| [three.js](https://threejs.org) r170 | 3D 홈·지도. 예제 애드온(OrbitControls, EffectComposer, UnrealBloomPass, RoomEnvironment, RoundedBoxGeometry) 포함 | MIT |
+| [marked](https://marked.js.org) | 답변 마크다운 렌더링 | MIT |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | 답변 HTML 정화 (XSS 방지) | Apache-2.0 / MPL-2.0 |
+
+### 외부 서비스
+- [Groq](https://groq.com) — 답변 생성 LLM (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`)
+- [Render](https://render.com) — 웹 서버 배포 (무료 플랜)
+- [Supabase](https://supabase.com) — Postgres 데이터베이스 (별점·한줄평·제보)
+- [GitHub Actions](https://github.com/features/actions) — 하루 2번 자료 수집
+
+### 자료와 그림 (저작권은 각 권리자에게 있음)
+- **서울과학기술대학교 홈페이지**(www.seoultech.ac.kr)와 **정보전산원**(itc.seoultech.ac.kr) — 공지사항, 학사일정, 식단,
+  학사·시설·장학 안내, 교육과정 PDF, 장학금 첨부파일, 캠퍼스 지도 일러스트. `data/` 의 각 파일 머리에 출처 주소와 수집일을 적었습니다
+- **서울과학기술대학교 로고**(`static/img/seoultech-logo-*.svg`) — 학교 홍보실 배포본을 고치지 않고 사용
+- **서울과학기술대학교 마스코트 '테크뇽'** 의 로봇 버전 그림(`static/img/kwakbot*`) — 학교 마스코트. 배경만 투명하게 처리
+- **OpenStreetMap** (© OpenStreetMap contributors, ODbL) — 예전 실험 코드(`app/osm_map.py`, `static/campus_vector.json`)에서 사용, 지금 화면에서는 쓰지 않음
+- `certs/` 의 Thawte TLS RSA CA G1 중간 인증서 — 인증기관이 공개 배포하는 인증서 (학교 서버 연결용)
+
+## AI 도구 사용
+
+이 프로젝트는 Anthropic 의 AI 코딩 도구 **Claude Code** 와 함께 개발했습니다.
+커밋 메시지 끝의 `Co-Authored-By: Claude …` 표기가 AI 도구와 함께 만든 커밋입니다.
+
+- **본인**: 무엇을 만들지 기획(기능·화면·곽봇 캐릭터), 요구사항과 디자인 결정, 결과를 직접 써보고 고칠 점 지시,
+  배포와 운영 설정(Render·Supabase·GitHub Actions·환경 변수), 자료와 문구 검수
+- **AI 도구**: 지시에 따라 코드 대부분을 작성하고, 디버깅·테스트·문서(README·DEVLOG) 초안 작성
+
+곽봇 자체도 답변을 만들 때 LLM(Groq)을 씁니다. 개발 과정은 [DEVLOG.md](DEVLOG.md) 에 날짜별로 남겼습니다.
+
+## 라이선스
+
+- **코드**: [MIT License](LICENSE) — 자유롭게 쓰고 고치고 배포할 수 있으며, 저작권 표시와 라이선스 문구만 남기면 됩니다
+- **MIT 라이선스 대상이 아닌 것**: 서울과학기술대학교 로고·마스코트 그림, 학교 홈페이지에서 수집한 자료(`data/` 의 수집 파일),
+  캠퍼스 지도 일러스트. 저작권은 서울과학기술대학교에 있으며, 이 저장소에서는 비상업적 학습 목적으로만 사용합니다
+- 곽봇은 서울과학기술대학교가 공식으로 운영하는 서비스가 아닙니다
