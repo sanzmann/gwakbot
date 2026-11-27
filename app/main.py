@@ -340,6 +340,84 @@ async def add_knowledge(request: Request,
     return _back(request, path.name)
 
 
+# ---- 관리자 팝업용 API (채팅창 `su -` 로 받은 쿠키로 연다) ----
+class DoneRequest(BaseModel):
+    done: bool = True
+
+
+class KnowledgeRequest(BaseModel):
+    text: str = Field(min_length=2, max_length=1000)
+    target: str = Field(default=reports.STUDENT_FILE, max_length=80)
+    report_id: str = Field(default="", max_length=40)    # 제보를 다듬은 것이면 그 제보를 처리함으로
+
+
+@app.get("/api/admin/reports")
+async def api_admin_reports(request: Request):
+    _check_admin(request)
+    items = await asyncio.to_thread(reports.all_items)
+    return {"items": items, "kinds": reports.KINDS, "files": reports.knowledge_files(),
+            "default_file": reports.STUDENT_FILE,
+            "summary": {"total": len(items), "todo": sum(1 for it in items if not it["done"])}}
+
+
+@app.post("/api/admin/reports/{report_id}/done")
+async def api_admin_report_done(report_id: str, req: DoneRequest, request: Request):
+    _check_admin(request)
+    if not await asyncio.to_thread(reports.mark_done, report_id, req.done):
+        raise HTTPException(404, "없는 제보예요.")
+    return {"ok": True}
+
+
+@app.post("/api/admin/reports/{report_id}/delete")
+async def api_admin_report_delete(report_id: str, request: Request):
+    _check_admin(request)
+    if not await asyncio.to_thread(reports.remove, report_id):
+        raise HTTPException(404, "없는 제보예요.")
+    log.info("제보 삭제: %s", report_id)
+    return {"ok": True}
+
+
+@app.post("/api/admin/knowledge")
+async def api_admin_knowledge(req: KnowledgeRequest, request: Request):
+    """다듬은 문장을 자료 파일에 추가한다. 제보에서 왔으면 그 제보를 처리함으로 표시."""
+    _check_admin(request)
+    try:
+        path = await asyncio.to_thread(reports.append_knowledge, req.text, req.target)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if req.report_id:
+        await asyncio.to_thread(reports.mark_done, req.report_id, True)
+    log.info("자료 추가: %s%s", path.name, f" (제보 {req.report_id})" if req.report_id else "")
+    return {"ok": True, "file": path.name}
+
+
+@app.get("/api/admin/reviews")
+async def api_admin_reviews(request: Request):
+    """리뷰 전체 (최신순) + 메뉴 이름·식당 + 👍/👎 수. 지울지 판단할 때 쓴다."""
+    _check_admin(request)
+    menus = {it["id"]: {"name": it["name"], "brand": it["brand"], "hall": h["name"]}
+             for h in home.menu_halls() for it in h["items"]}
+    items = await asyncio.to_thread(reviews.all_items)
+    out = []
+    for it in items:
+        m = menus.get(it["item"], {"name": "(지금 메뉴판에 없는 메뉴)", "brand": "", "hall": ""})
+        out.append({"id": it["id"], "rating": it["rating"], "comment": it["comment"], "at": it["at"],
+                    "up": it.get("up", 0), "down": it.get("down", 0), **m})
+    rated = [it["rating"] for it in out]
+    return {"items": out, "halls": [h["name"] for h in home.menu_halls()],
+            "summary": {"total": len(out), "with_comment": sum(1 for it in out if it["comment"]),
+                        "avg": round(sum(rated) / len(rated), 2) if rated else 0}}
+
+
+@app.post("/api/admin/reviews/{review_id}/delete")
+async def api_admin_review_delete(review_id: str, request: Request):
+    _check_admin(request)
+    if not await asyncio.to_thread(reviews.remove, review_id):
+        raise HTTPException(404, "이미 지워진 리뷰예요.")
+    log.info("리뷰 삭제: %s", review_id)
+    return {"ok": True}
+
+
 class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 

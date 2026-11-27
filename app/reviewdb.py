@@ -158,11 +158,14 @@ def mine(client: str) -> dict[str, float]:
 
 def all_items() -> list[dict]:
     with _connect() as conn, conn.cursor() as cur:
-        cur.execute("""select id, item, rating, comment, client, at
-                       from menu_reviews order by at desc limit 500""")
+        cur.execute("""select r.id, r.item, r.rating, r.comment, r.client, r.at,
+                              count(v.vote) filter (where v.vote = 1), count(v.vote) filter (where v.vote = -1)
+                       from menu_reviews r left join review_votes v on v.review_id = r.id
+                       group by r.id order by r.at desc limit 500""")
         return [{"id": i, "item": it, "rating": float(r), "comment": c, "client": cl,
-                 "at": at.astimezone(KST).replace(tzinfo=None).isoformat(timespec="seconds")}
-                for i, it, r, c, cl, at in cur.fetchall()]
+                 "at": at.astimezone(KST).replace(tzinfo=None).isoformat(timespec="seconds"),
+                 "up": up, "down": down}
+                for i, it, r, c, cl, at, up, down in cur.fetchall()]
 
 
 def summary() -> dict:

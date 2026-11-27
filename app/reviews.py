@@ -227,7 +227,12 @@ def all_items() -> list[dict]:
     """운영자 화면용 전체 목록 (최신순)."""
     if _use_db:
         return reviewdb.all_items()
+    votes = _load_votes()
     items = _load()
+    for it in items:
+        v = votes.get(it["id"], {}).values()
+        it["up"] = sum(1 for x in v if x == 1)
+        it["down"] = sum(1 for x in v if x == -1)
     items.sort(key=lambda it: it["at"], reverse=True)
     return items
 

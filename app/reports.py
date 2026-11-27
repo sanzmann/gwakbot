@@ -214,6 +214,23 @@ def setup() -> str:
     return "database" if _use_db else "file(임시 — 서버 재시작 시 사라짐)"
 
 
+def remove(report_id: str) -> bool:
+    """장난·중복 제보를 지운다."""
+    if _use_db:
+        with reviewdb.connect() as conn, conn.cursor() as cur:
+            cur.execute("delete from reports where id = %s", (report_id,))
+            return cur.rowcount > 0
+    with _lock:
+        items = all_items()
+        kept = [it for it in items if it["id"] != report_id]
+        if len(kept) == len(items):
+            return False
+        kept.sort(key=lambda x: x["at"])
+        STORE.write_text("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in kept),
+                         encoding="utf-8", newline="\n")
+        return True
+
+
 def summary() -> dict:
     items = all_items()
     return {"total": len(items), "todo": sum(1 for it in items if not it["done"])}
