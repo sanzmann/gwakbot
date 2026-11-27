@@ -1311,4 +1311,21 @@ export function initHome3D({ stage, tip, onPick, isActive, topInset }) {
     composer.render();
   }
   frame();
+
+  // 튜토리얼이 떠다니는 메뉴·곽봇을 따라 비추도록, 지금 화면에서의 위치와 크기를 알려준다
+  return {
+    target(key) {
+      const r = stage.getBoundingClientRect();
+      if (key === 'bot') {
+        const [x, y] = toScreen(bot.root);
+        const u = pxPerUnit() * botScale;
+        return { x: r.left + x, y: r.top + y, w: bot.width * u * 0.95, h: bot.height * u * 0.92, round: true };
+      }
+      const it = items.find(i => i.key === key);
+      if (!it) return null;
+      const [x, y] = toScreen(it.obj);
+      const d = it.size * pxPerUnit() * 1.3 * (1 + it.hover * 0.16);
+      return { x: r.left + x, y: r.top + y, w: d, h: d, round: true };
+    },
+  };
 }

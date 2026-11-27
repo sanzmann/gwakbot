@@ -75,6 +75,38 @@
   .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 50;
     background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 9px 18px;
     font-size: 13.5px; box-shadow: var(--shadow); }
+  /* ── 튜토리얼 ── */
+  #tour { position: fixed; inset: 0; z-index: 60; }
+  #tour[hidden] { display: none; }
+  /* 비출 곳만 뚫린 어두운 막: 큰 그림자로 화면 나머지를 덮는다 */
+  #tour .spot { position: fixed; left: 50%; top: 50%; width: 0; height: 0; border-radius: 50%;
+    box-shadow: 0 0 0 200vmax rgba(2, 6, 18, .74); pointer-events: none;
+    outline: 2px solid rgba(110, 180, 255, .9); outline-offset: 3px; }
+  #tour .spot.none { outline-color: transparent; }
+  #tour .spot.jump { transition: left .35s ease, top .35s ease, width .35s ease, height .35s ease, border-radius .35s; }
+  #tour .card { position: fixed; left: 50%; top: 50%; width: min(340px, calc(100vw - 32px));
+    background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 16px 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
+  #tour .card.jump { transition: left .35s ease, top .35s ease; }
+  #tour .step { font-size: 11.5px; color: var(--accent); font-weight: 700; letter-spacing: .3px; }
+  #tour h3 { margin: 4px 0 6px; font-size: 16px; }
+  #tour p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text); }
+  #tour p small { color: var(--muted); font-size: 12px; }
+  #tour .dots { display: flex; gap: 4px; margin: 12px 0 10px; }
+  #tour .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+  #tour .dots i.on { background: var(--accent); width: 16px; border-radius: 3px; }
+  #tour .btns { display: flex; gap: 6px; align-items: center; }
+  #tour .btns button { font-size: 13px; font-family: inherit; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  #tour .btns .skip { border: none; background: none; color: var(--muted); padding-left: 2px; margin-right: auto; }
+  #tour .btns .next { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  #tour .btns button:disabled { visibility: hidden; }
+  #tourBtn { position: absolute; top: 12px; right: 12px; z-index: 4; font-size: 12.5px; font-family: inherit;
+    border-radius: 999px; padding: 6px 11px; cursor: pointer; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); }
+  #home.is3d #tourBtn { background: rgba(14, 20, 38, .7); color: #b9c6e4; border-color: rgba(110, 160, 255, .35); }
+  #tourBtn:hover { color: var(--accent); }
+
   /* 관리자 모드 (채팅창 su -) */
   .msg.term { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 13.5px; }
   .adminbox { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -436,6 +468,22 @@
       <img src="/static/img/kwakbot.png" alt=""><b>BOT</b><span class="sub">무엇이든 물어보세요</span></button>
   </div>
   <div class="stamp" id="stamp"></div>
+  <button id="tourBtn" type="button" aria-label="사용법 다시 보기">❔ 사용법</button>
+</div>
+
+<div id="tour" hidden>
+  <div class="spot"></div>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="step" id="tourStep"></div>
+    <h3 id="tourTitle"></h3>
+    <p id="tourBody"></p>
+    <div class="dots" id="tourDots"></div>
+    <div class="btns">
+      <button type="button" class="skip">건너뛰기</button>
+      <button type="button" class="prev">이전</button>
+      <button type="button" class="next">다음</button>
+    </div>
+  </div>
 </div>
 
 <dialog id="panelDlg">
@@ -1144,6 +1192,168 @@ input.addEventListener('keydown', e => {
 
 // 새로고침해도 로그인이 살아 있으면 관리자 모드를 이어 간다 (패널은 su 를 다시 치면 뜬다)
 fetch('/api/admin/me').then(r => r.json()).then(d => { if (d.admin) setAdmin(true); }).catch(() => {});
+
+// ---- 튜토리얼: 주변 메뉴부터 하나씩, 마지막에 곽봇 대화 ----
+// 처음 온 사람에게 한 번 자동으로 보여주고, 홈 오른쪽 위 '❔ 사용법' 으로 다시 볼 수 있다.
+const TOUR_KEY = 'kwakbot-tour-v1';
+const TOUR = [
+  { title: '곽봇에 오신 걸 환영해요 👋',
+    body: '서울과기대 생활에 필요한 정보를 한곳에 모았어요. 곽봇 둘레에 떠 있는 메뉴부터 하나씩 알려드릴게요.' },
+  { target: 'menu', title: '🍚 오늘 식단',
+    body: '누르면 오늘의 생활관(학사별) 식단과 테크노파크 식단을 볼 수 있어요. 위쪽 탭으로 식당을 바꿔 보세요.' },
+  { target: 'notice', title: '📢 공지사항',
+    body: '학교 홈페이지에 새로 올라온 공지(일반·학사·장학·취업)를 모아 보여줘요. 제목을 누르면 원래 공지로 이동해요.' },
+  { target: 'schedule', title: '📅 학사일정',
+    body: '수강신청·시험·등록처럼 다가오는 학사일정을 D-day 와 함께 보여줘요. 빨간 표시는 3일 안에 다가온 일정이에요.' },
+  { target: 'hall', title: '🍜 학생회관 식당 · 별점',
+    body: '제1·제2학생회관 메뉴와 가격을 볼 수 있어요. 메뉴를 눌러 별점(0.5~5점)과 한줄평을 남기고, '
+        + '다른 사람의 한줄평이 도움이 되면 👍, 아니면 👎 를 눌러 주세요. 별점순·리뷰 많은 순으로 골라 볼 수 있어요.' },
+  { target: 'link', title: '🔗 자주 가는 곳',
+    body: '수강신청, 학생포털, 통합정보시스템, 도서관처럼 자주 찾는 학교 사이트로 바로 이동해요.' },
+  { target: 'map', title: '🗺️ 캠퍼스 지도',
+    body: '학교 지도를 입체로 보여줘요. 끌어서 이동하고, 휠이나 두 손가락으로 확대, 오른쪽 버튼(두 손가락)으로 돌려 보세요. '
+        + '빨간 핀을 누르면 그 건물에 무엇이 있는지 알려줘요.' },
+  { title: '✋ 메뉴는 끌어서 옮길 수 있어요',
+    body: '메뉴를 꾹 잡고 끌면 화면 어디든 옮길 수 있고, 서로 부딪히면 튕겨 나가요. 끌지 않고 누르기만 하면 정보가 열려요.' },
+  { target: 'bot', title: '🤖 곽봇과 대화하기',
+    body: '이제 가운데 곽봇이에요! 누르면 대화가 시작돼요. 꾹 잡고 좌우로 끌면 몸을 빙글 돌릴 수도 있어요.' },
+  { view: 'chat', el: '#form', title: '💬 무엇이든 물어보세요',
+    body: '"공결 신청 어떻게 해?", "미래관 어디야?", "와이파이 어떻게 연결해?" 처럼 편하게 물어보면 학교 자료를 찾아 답해요. '
+        + '위치를 물으면 핀 찍힌 지도도 함께 보여줘요.' },
+  { view: 'chat', el: '#quickbar', title: '⚡ 추천 질문',
+    body: '자주 묻는 질문이에요. 누르면 바로 물어볼 수 있어요.' },
+  { view: 'chat', el: '#footReport', title: '🚩 틀린 답을 봤다면',
+    body: '곽봇도 틀릴 수 있어요. 답변 아래 "이 답변이 틀렸나요?" 나 여기 "잘못된 정보 알려주기" 로 알려 주시면 확인해서 고칠게요. '
+        + '<small>중요한 일은 담당 부서에 꼭 확인하세요.</small>' },
+  { view: 'chat', el: '#tabHome', title: '🏠 홈으로 돌아가기',
+    body: '위쪽 "홈" 을 누르면 처음 화면으로 돌아가요. 사용법은 홈 오른쪽 위 "❔ 사용법" 으로 언제든 다시 볼 수 있어요. 이제 시작해 볼까요?' },
+];
+
+const tourEl = document.getElementById('tour');
+const tourSpot = tourEl.querySelector('.spot');
+const tourCard = tourEl.querySelector('.card');
+const tourPrev = tourEl.querySelector('.prev');
+const tourNext = tourEl.querySelector('.next');
+let tourAt = -1, tourRaf = 0, tourStartedOnHome = true;
+
+function tourSeen() {
+  try { return localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return false; }
+}
+function tourMark() {
+  try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* 저장을 막아둔 브라우저 */ }
+}
+
+// 지금 비출 곳의 화면 위치 (3D 메뉴는 떠다니므로 매 프레임 다시 잰다)
+function tourRect(step) {
+  if (step.target) {
+    const t = window.KWAK_HOME3D?.target(step.target);
+    if (t) return t;
+    const tile = document.querySelector(step.target === 'bot' ? '.tile.bot' : `.tile[data-panel="${step.target}"]`);
+    if (tile) step = { el: tile };
+  }
+  const node = typeof step.el === 'string' ? document.querySelector(step.el) : step.el;
+  if (!node) return null;
+  const r = node.getBoundingClientRect();
+  if (!r.width) return null;
+  const pad = 6;
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width + pad * 2, h: r.height + pad * 2, round: false };
+}
+
+function tourPlace(jump) {
+  const step = TOUR[tourAt];
+  const t = tourRect(step);
+  tourSpot.classList.toggle('jump', jump);
+  tourCard.classList.toggle('jump', jump);
+  tourSpot.classList.toggle('none', !t);
+  const W = innerWidth, H = innerHeight;
+  if (t) {
+    tourSpot.style.width = t.w + 'px';
+    tourSpot.style.height = t.h + 'px';
+    tourSpot.style.left = (t.x - t.w / 2) + 'px';
+    tourSpot.style.top = (t.y - t.h / 2) + 'px';
+    tourSpot.style.borderRadius = t.round ? '50%' : '14px';
+  } else {
+    tourSpot.style.width = tourSpot.style.height = '0px';
+    tourSpot.style.left = W / 2 + 'px';
+    tourSpot.style.top = H / 2 + 'px';
+  }
+  // 설명 카드: 비추는 곳의 위나 아래 중 넓은 쪽에, 화면 밖으로 나가지 않게
+  const cw = tourCard.offsetWidth, ch = tourCard.offsetHeight, gap = 14, m = 12;
+  let left = W / 2 - cw / 2, top = H / 2 - ch / 2;
+  if (t) {
+    const above = t.y - t.h / 2 - gap - ch, below = t.y + t.h / 2 + gap;
+    if (below + ch <= H - m) top = below;
+    else if (above >= m) top = above;
+    else top = H - ch - m;                       // 비추는 곳이 커서 위아래 다 모자라면 화면 아래쪽에
+    left = t.x - cw / 2;
+  }
+  tourCard.style.left = Math.max(m, Math.min(W - cw - m, left)) + 'px';
+  tourCard.style.top = Math.max(m, Math.min(H - ch - m, top)) + 'px';
+}
+
+function tourFollow() {
+  cancelAnimationFrame(tourRaf);
+  const loop = () => {
+    if (tourAt < 0) return;
+    if (TOUR[tourAt].target) tourPlace(false);   // 떠다니는 메뉴를 따라간다
+    tourRaf = requestAnimationFrame(loop);
+  };
+  tourRaf = requestAnimationFrame(loop);
+}
+
+function tourShow(i) {
+  tourAt = i;
+  const step = TOUR[i];
+  const wantChat = step.view === 'chat';
+  const onChat = document.getElementById('home').hidden;
+  if (wantChat && !onChat) showView('chat', { focus: false });
+  if (!wantChat && onChat) showView('home');
+  document.getElementById('tourStep').textContent = `${i + 1} / ${TOUR.length}`;
+  document.getElementById('tourTitle').textContent = step.title;
+  document.getElementById('tourBody').innerHTML = step.body;   // 고정 문구만 넣는다 (사용자 입력 없음)
+  const dots = document.getElementById('tourDots');
+  dots.replaceChildren(...TOUR.map((_, k) => el('i', k === i ? 'on' : null)));
+  tourPrev.disabled = i === 0;
+  tourNext.textContent = i === TOUR.length - 1 ? '시작하기' : '다음';
+  // 화면 전환 직후에는 자리가 아직 안 잡혔을 수 있어 한 프레임 뒤에 잰다
+  requestAnimationFrame(() => { tourPlace(true); setTimeout(() => tourPlace(false), 360); });
+  tourNext.focus();
+}
+
+function startTour() {
+  document.querySelector('dialog[open]')?.close();
+  tourStartedOnHome = !document.getElementById('home').hidden;
+  tourEl.hidden = false;
+  tourShow(0);
+  tourFollow();
+}
+
+function endTour(finished) {
+  tourAt = -1;
+  cancelAnimationFrame(tourRaf);
+  tourEl.hidden = true;
+  tourMark();
+  if (finished) showView('chat');          // 다 봤으면 바로 물어볼 수 있게 대화 화면에서 끝낸다
+  else if (tourStartedOnHome) showView('home', { focus: false });
+}
+
+tourNext.addEventListener('click', () => tourAt < TOUR.length - 1 ? tourShow(tourAt + 1) : endTour(true));
+tourPrev.addEventListener('click', () => tourAt > 0 && tourShow(tourAt - 1));
+tourEl.querySelector('.skip').addEventListener('click', () => endTour(false));
+document.getElementById('tourBtn').addEventListener('click', startTour);
+document.addEventListener('keydown', e => {
+  if (tourAt < 0) return;
+  if (e.key === 'Escape') { e.preventDefault(); endTour(false); }
+  else if (e.key === 'ArrowRight') tourNext.click();
+  else if (e.key === 'ArrowLeft') tourPrev.click();
+});
+addEventListener('resize', () => tourAt >= 0 && tourPlace(false));
+
+// 처음 온 사람에게 한 번: 3D 홈이 떠오르는 연출이 끝난 뒤에 시작한다
+window.kwakTourAuto = () => {
+  if (tourSeen() || document.getElementById('home').hidden) return;
+  setTimeout(() => { if (tourAt < 0 && !document.querySelector('dialog[open]')) startTour(); }, 1400);
+};
 document.querySelectorAll('.chips button').forEach(b => {
   b.addEventListener('click', () => send(b.dataset.q));
 });
@@ -1153,12 +1363,12 @@ const homeView = document.getElementById('home');
 const tabHome = document.getElementById('tabHome');
 const tabChat = document.getElementById('tabChat');
 
-function showView(name) {
+function showView(name, { focus = true } = {}) {
   const isHome = name === 'home';
   homeView.hidden = !isHome;
   chat.hidden = isHome;
   document.body.classList.toggle('on-home', isHome);   // 홈에서는 위쪽 바·추천 질문·입력칸을 숨긴다
-  if (!isHome) input.focus();
+  if (!isHome && focus) input.focus();
   tabHome.setAttribute('aria-selected', String(isHome));
   tabChat.setAttribute('aria-selected', String(!isHome));
   input.placeholder = isHome ? '곽봇에게 물어보기...' : '궁금한 걸 물어보세요...';
@@ -1684,8 +1894,8 @@ loadHome().catch(() => {
 const home = document.getElementById('home');
 home.classList.add('is3d');          // 무대 크기를 잴 수 있도록 먼저 펼쳐 둔다
 try {
-  const { initHome3D } = await import('/static/home3d.js?v=12');
-  initHome3D({
+  const { initHome3D } = await import('/static/home3d.js?v=13');
+  window.KWAK_HOME3D = initHome3D({
     stage: document.getElementById('stage3d'),
     tip: document.getElementById('stageTip'),
     onPick: key => openPanel(key),
@@ -1698,6 +1908,7 @@ try {
   document.body.classList.remove('space');
   console.warn('3D 홈을 켜지 못해 기본 화면으로 보여줍니다.', e);
 }
+window.kwakTourAuto?.();
 try {
   window.KWAK_MAP3D = (await import('/static/map3d.js?v=3')).createMap3D;
 } catch (e) {

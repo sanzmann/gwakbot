@@ -5,6 +5,7 @@ from . import clock  # 한국 시간 기준 (서버는 UTC 로 돈다)
 from pathlib import Path
 from typing import AsyncIterator
 
+from .phoneguard import PhoneGuard, numbers_in
 from .providers import stream_completion
 from .retrieval import select_context
 
@@ -31,6 +32,9 @@ SYSTEM_PROMPT = """당신은 '곽봇'입니다. 서울과학기술대학교(서�
 - 자료에 없는 내용은 추측하지 말고 "제가 가진 자료에는 없어요"라고 솔직히 말하고, 확인할 수 있는 곳(학교 홈페이지, 해당 부서)을 안내합니다.
 - 링크는 반드시 <knowledge> 안에 있는 주소만 그대로 사용하세요. 주소를 지어내면 안 됩니다. 마땅한 링크가 없으면 https://www.seoultech.ac.kr 만 안내하세요.
 - 학점·점수·금액·기간 같은 숫자는 자료에 적힌 값만 쓰세요. 자료에 없으면 숫자를 추측하지 말고 "자료에 없다"고 하고 확인처를 안내하세요.
+- **전화번호·이메일 주소**는 <knowledge> 에 바로 그 부서·시설의 연락처로 적힌 것만 쓰세요. 다른 부서의 번호를 대신 쓰면 안 됩니다
+  (특히 <persona> 의 학생상담센터 번호는 상담 안내에만). 자료에 그 부서 연락처가 없으면 번호 없이 부서 이름과
+  "학교 홈페이지 '교내 전화번호' 에서 확인할 수 있어요" 라고만 안내하세요.
 - **메뉴 경로 금지**: 통합정보시스템·포털처럼 로그인해야 보이는 화면의 메뉴 이름, 버튼 위치, 클릭 순서는 당신이 알 수 없습니다. 자료에 그대로 적혀 있지 않으면 절대 지어내지 마세요.
   - 금지: "통합정보시스템 → 학사 → 졸업 → 졸업시험접수 클릭", "홈페이지 → 학사·행정 → 종합정보시스템"
   - 허용: "통합정보시스템에서 신청합니다", "학교 홈페이지 학사공지에서 확인하세요"
@@ -50,11 +54,11 @@ SYSTEM_PROMPT = """당신은 '곽봇'입니다. 서울과학기술대학교(서�
 </knowledge>"""
 
 
-def build_system(query: str, prev_query: str = "") -> str:
+def build_system(query: str, prev_query: str = "", knowledge: str | None = None) -> str:
     """질문과 관련된 자료만 골라 넣은 시스템 프롬프트 (Groq 무료 티어 토큰 한도 대응)."""
     return SYSTEM_PROMPT.format(
         persona=load_persona(),
-        knowledge=select_context(query, prev_query),
+        knowledge=select_context(query, prev_query) if knowledge is None else knowledge,
         today=clock.today().isoformat(),
     )
 
@@ -64,4 +68,18 @@ def stream_reply(messages: list[dict]) -> AsyncIterator[str]:
     # 직전 user 메시지는 "그건 언제야?" 같은 후속 질문을 위해 약한 가중치로만 검색에 반영
     user_turns = [m["content"] for m in messages if m["role"] == "user"]
     prev = user_turns[-2] if len(user_turns) > 1 else ""
-    return stream_completion(build_system(user_turns[-1], prev), messages)
+    knowledge = select_context(user_turns[-1], prev)
+    # 이번에 건넨 자료와 직전 대화에 나온 번호만 통과시킨다 (app/phoneguard.py)
+    allowed = numbers_in(knowledge) | numbers_in(" ".join(m["content"] for m in messages))
+    guard = PhoneGuard(allowed, persona_only=numbers_in(load_persona()))
+    return _guarded(stream_completion(build_system(user_turns[-1], prev, knowledge), messages), guard)
+
+
+async def _guarded(chunks: AsyncIterator[str], guard: PhoneGuard) -> AsyncIterator[str]:
+    async for chunk in chunks:
+        out = guard.feed(chunk)
+        if out:
+            yield out
+    rest = guard.flush()
+    if rest:
+        yield rest
